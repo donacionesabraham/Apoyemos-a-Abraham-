@@ -1,0 +1,260 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'donacionesabraham@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCurrency(val) {
+      return val is string && val in ['VES', 'USD', 'EUR', 'ARS', 'MXN', 'COP', 'CLP', 'PEN'];
+    }
+
+    function isValidDonationMethod(val) {
+      return val is string && val in ['Pago Móvil', 'Transferencia', 'Billetera digital', 'PayPal', 'Efectivo', 'Otro'];
+    }
+
+    function isValidDonationStatus(val) {
+      return val is string && val in ['registered', 'confirmed'];
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+        'id', 'colleagueName', 'colleagueRole', 'headline', 'subheadline',
+        'situationTitle', 'storyParagraph1', 'storyParagraph2', 'storyParagraph3',
+        'pullQuote', 'goalAmount', 'initialRaised', 'currency', 'deadlineLabel',
+        'organizerName', 'organizerContact', 'bankTitle', 'bankHolder',
+        'bankIdentifier', 'bankAlias', 'digitalWalletLabel', 'digitalWalletValue',
+        'transferNote', 'need1Title', 'need1Detail', 'need1Percent',
+        'need2Title', 'need2Detail', 'need2Percent', 'need3Title',
+        'need3Detail', 'need3Percent', 'isSampleData', 'updatedByUid', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'colleagueName', 'colleagueRole', 'headline', 'subheadline',
+        'situationTitle', 'storyParagraph1', 'storyParagraph2', 'storyParagraph3',
+        'pullQuote', 'goalAmount', 'initialRaised', 'currency', 'deadlineLabel',
+        'organizerName', 'organizerContact', 'bankTitle', 'bankHolder',
+        'bankIdentifier', 'bankAlias', 'digitalWalletLabel', 'digitalWalletValue',
+        'transferNote', 'need1Title', 'need1Detail', 'need1Percent',
+        'need2Title', 'need2Detail', 'need2Percent', 'need3Title',
+        'need3Detail', 'need3Percent', 'isSampleData', 'updatedByUid', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.id == 'main'
+      && isBoundedString(data.colleagueName, 2, 80)
+      && isBoundedString(data.colleagueRole, 2, 100)
+      && isBoundedString(data.headline, 8, 140)
+      && isBoundedString(data.subheadline, 10, 280)
+      && isBoundedString(data.situationTitle, 4, 100)
+      && isBoundedString(data.storyParagraph1, 10, 1000)
+      && isBoundedString(data.storyParagraph2, 0, 1000)
+      && isBoundedString(data.storyParagraph3, 0, 1000)
+      && isBoundedString(data.pullQuote, 0, 240)
+      && (data.goalAmount is int || data.goalAmount is float) && data.goalAmount > 0 && data.goalAmount <= 10000000
+      && (data.initialRaised is int || data.initialRaised is float) && data.initialRaised >= 0 && data.initialRaised <= 10000000
+      && isValidCurrency(data.currency)
+      && isBoundedString(data.deadlineLabel, 0, 80)
+      && isBoundedString(data.organizerName, 2, 80)
+      && isBoundedString(data.organizerContact, 0, 120)
+      && isBoundedString(data.bankTitle, 0, 80)
+      && isBoundedString(data.bankHolder, 0, 100)
+      && isBoundedString(data.bankIdentifier, 0, 100)
+      && isBoundedString(data.bankAlias, 0, 80)
+      && isBoundedString(data.digitalWalletLabel, 0, 60)
+      && isBoundedString(data.digitalWalletValue, 0, 120)
+      && isBoundedString(data.transferNote, 0, 160)
+      && isBoundedString(data.need1Title, 0, 80)
+      && isBoundedString(data.need1Detail, 0, 200)
+      && (data.need1Percent is int || data.need1Percent is float) && data.need1Percent >= 0 && data.need1Percent <= 100
+      && isBoundedString(data.need2Title, 0, 80)
+      && isBoundedString(data.need2Detail, 0, 200)
+      && (data.need2Percent is int || data.need2Percent is float) && data.need2Percent >= 0 && data.need2Percent <= 100
+      && isBoundedString(data.need3Title, 0, 80)
+      && isBoundedString(data.need3Detail, 0, 200)
+      && (data.need3Percent is int || data.need3Percent is float) && data.need3Percent >= 0 && data.need3Percent <= 100
+      && data.isSampleData is bool
+      && isBoundedString(data.updatedByUid, 1, 128)
+      && data.updatedByUid == request.auth.uid
+      && data.updatedAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll([
+        'campaignId', 'authorUid', 'displayName', 'isAnonymous',
+        'amount', 'currency', 'method', 'note', 'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'campaignId', 'authorUid', 'displayName', 'isAnonymous',
+        'amount', 'currency', 'method', 'note', 'status', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.campaignId)
+      && data.campaignId == 'main'
+      && isBoundedString(data.authorUid, 1, 128)
+      && isBoundedString(data.displayName, 1, 80)
+      && data.isAnonymous is bool
+      && (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 1000000
+      && isValidCurrency(data.currency)
+      && isValidDonationMethod(data.method)
+      && isBoundedString(data.note, 0, 300)
+      && isValidDonationStatus(data.status)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll([
+        'campaignId', 'authorUid', 'authorName', 'relationship',
+        'body', 'isAnonymous', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'campaignId', 'authorUid', 'authorName', 'relationship',
+        'body', 'isAnonymous', 'createdAt'
+      ])
+      && isValidId(data.campaignId)
+      && data.campaignId == 'main'
+      && isBoundedString(data.authorUid, 1, 128)
+      && data.authorUid == request.auth.uid
+      && isBoundedString(data.authorName, 1, 80)
+      && isBoundedString(data.relationship, 0, 60)
+      && isBoundedString(data.body, 5, 800)
+      && data.isAnonymous is bool
+      && data.createdAt is timestamp
+      && data.createdAt == request.time;
+    }
+
+    function isValidUpdate(data) {
+      return data.keys().hasAll([
+        'campaignId', 'authorUid', 'title', 'body', 'dateLabel', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'campaignId', 'authorUid', 'title', 'body', 'dateLabel', 'createdAt'
+      ])
+      && isValidId(data.campaignId)
+      && data.campaignId == 'main'
+      && isBoundedString(data.authorUid, 1, 128)
+      && data.authorUid == request.auth.uid
+      && isBoundedString(data.title, 3, 120)
+      && isBoundedString(data.body, 10, 1200)
+      && isBoundedString(data.dateLabel, 2, 40)
+      && data.createdAt is timestamp
+      && data.createdAt == request.time;
+    }
+
+    // ---- Health Check ----
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // ---- Admin Role Markers (read-only) ----
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+
+    // ---- Public Campaign Profile ----
+    match /campaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && campaignId == 'main';
+      allow list: if false;
+      allow create: if isValidId(campaignId) && campaignId == 'main' && isAdmin() && isValidCampaign(incoming());
+      allow update: if isValidId(campaignId) && campaignId == 'main' && isValidCampaign(incoming()) && isAdmin() && (
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'colleagueName', 'colleagueRole', 'headline', 'subheadline',
+          'situationTitle', 'storyParagraph1', 'storyParagraph2', 'storyParagraph3',
+          'pullQuote', 'goalAmount', 'initialRaised', 'currency', 'deadlineLabel',
+          'organizerName', 'organizerContact', 'bankTitle', 'bankHolder',
+          'bankIdentifier', 'bankAlias', 'digitalWalletLabel', 'digitalWalletValue',
+          'transferNote', 'need1Title', 'need1Detail', 'need1Percent',
+          'need2Title', 'need2Detail', 'need2Percent', 'need3Title',
+          'need3Detail', 'need3Percent', 'isSampleData', 'updatedByUid', 'updatedAt'
+        ])
+      );
+      allow delete: if false;
+    }
+
+    // ---- Donation Pledges & Confirmed Contributions ----
+    match /donations/{donationId} {
+      allow get: if isValidId(donationId) && resource.data.campaignId == 'main';
+      allow list: if resource.data.campaignId == 'main';
+      allow create: if isValidId(donationId)
+        && isVerifiedUser()
+        && isValidDonation(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (incoming().status == 'registered' || isAdmin())
+        && exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId));
+      allow update: if isValidId(donationId)
+        && isValidDonation(incoming())
+        && isVerifiedUser()
+        && incoming().campaignId == existing().campaignId
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (existing().authorUid == request.auth.uid
+            && existing().status == 'registered'
+            && incoming().status == 'registered'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'isAnonymous', 'amount', 'currency', 'method', 'note', 'updatedAt']))
+        );
+      allow delete: if isValidId(donationId)
+        && isVerifiedUser()
+        && (isAdmin() || (existing().authorUid == request.auth.uid && existing().status == 'registered'));
+    }
+
+    // ---- Messages of Empathy & Support ----
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && resource.data.campaignId == 'main';
+      allow list: if resource.data.campaignId == 'main';
+      allow create: if isValidId(messageId)
+        && isVerifiedUser()
+        && isValidMessage(incoming())
+        && exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId));
+      allow update: if false;
+      allow delete: if isValidId(messageId)
+        && isVerifiedUser()
+        && (isAdmin() || existing().authorUid == request.auth.uid);
+    }
+
+    // ---- Organizer Progress Updates ----
+    match /updates/{updateId} {
+      allow get: if isValidId(updateId) && resource.data.campaignId == 'main';
+      allow list: if resource.data.campaignId == 'main';
+      allow create: if isValidId(updateId)
+        && isAdmin()
+        && isValidUpdate(incoming())
+        && exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId));
+      allow update: if false;
+      allow delete: if isValidId(updateId) && isAdmin();
+    }
+  }
+}

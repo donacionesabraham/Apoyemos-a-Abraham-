@@ -1,0 +1,6 @@
+{
+  "name": "Apoyemos a Abraham — Campaña Solidaria",
+  "description": "Campaña solidaria para ayudar a Abraham a alcanzar la meta de Bs. 135.000 mediante aportes por Pago Móvil, difusión y mensajes de ánimo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

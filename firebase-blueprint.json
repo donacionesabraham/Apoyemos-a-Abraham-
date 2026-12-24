@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Public solidarity campaign profile, story, fundraising goal, allocation breakdown, and payment instructions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "colleagueName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "colleagueRole": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "headline": { "type": "string", "minLength": 8, "maxLength": 140 },
+        "subheadline": { "type": "string", "minLength": 10, "maxLength": 280 },
+        "situationTitle": { "type": "string", "minLength": 4, "maxLength": 100 },
+        "storyParagraph1": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "storyParagraph2": { "type": "string", "maxLength": 1000 },
+        "storyParagraph3": { "type": "string", "maxLength": 1000 },
+        "pullQuote": { "type": "string", "maxLength": 240 },
+        "goalAmount": { "type": "number", "description": "Target fundraising amount (>0, <=10000000)" },
+        "initialRaised": { "type": "number", "description": "Offline/initial verified raised amount (>=0, <=10000000)" },
+        "currency": { "type": "string", "enum": ["VES", "USD", "EUR", "ARS", "MXN", "COP", "CLP", "PEN"] },
+        "deadlineLabel": { "type": "string", "maxLength": 80 },
+        "organizerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "organizerContact": { "type": "string", "maxLength": 120 },
+        "bankTitle": { "type": "string", "maxLength": 80 },
+        "bankHolder": { "type": "string", "maxLength": 100 },
+        "bankIdentifier": { "type": "string", "maxLength": 100 },
+        "bankAlias": { "type": "string", "maxLength": 80 },
+        "digitalWalletLabel": { "type": "string", "maxLength": 60 },
+        "digitalWalletValue": { "type": "string", "maxLength": 120 },
+        "transferNote": { "type": "string", "maxLength": 160 },
+        "need1Title": { "type": "string", "maxLength": 80 },
+        "need1Detail": { "type": "string", "maxLength": 200 },
+        "need1Percent": { "type": "number" },
+        "need2Title": { "type": "string", "maxLength": 80 },
+        "need2Detail": { "type": "string", "maxLength": 200 },
+        "need2Percent": { "type": "number" },
+        "need3Title": { "type": "string", "maxLength": 80 },
+        "need3Detail": { "type": "string", "maxLength": 200 },
+        "need3Percent": { "type": "number" },
+        "isSampleData": { "type": "boolean" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "colleagueName",
+        "colleagueRole",
+        "headline",
+        "subheadline",
+        "situationTitle",
+        "storyParagraph1",
+        "storyParagraph2",
+        "storyParagraph3",
+        "pullQuote",
+        "goalAmount",
+        "initialRaised",
+        "currency",
+        "deadlineLabel",
+        "organizerName",
+        "organizerContact",
+        "bankTitle",
+        "bankHolder",
+        "bankIdentifier",
+        "bankAlias",
+        "digitalWalletLabel",
+        "digitalWalletValue",
+        "transferNote",
+        "need1Title",
+        "need1Detail",
+        "need1Percent",
+        "need2Title",
+        "need2Detail",
+        "need2Percent",
+        "need3Title",
+        "need3Detail",
+        "need3Percent",
+        "isSampleData",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Publicly visible donation pledge or confirmed contribution without storing private PII.",
+      "type": "object",
+      "properties": {
+        "campaignId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isAnonymous": { "type": "boolean" },
+        "amount": { "type": "number", "description": "Positive contribution amount (<= 1000000)" },
+        "currency": { "type": "string", "enum": ["VES", "USD", "EUR", "ARS", "MXN", "COP", "CLP", "PEN"] },
+        "method": { "type": "string", "enum": ["Pago Móvil", "Transferencia", "Billetera digital", "PayPal", "Efectivo", "Otro"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["registered", "confirmed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "campaignId",
+        "authorUid",
+        "displayName",
+        "isAnonymous",
+        "amount",
+        "currency",
+        "method",
+        "note",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Public note of empathy and encouragement left by a colleague or friend.",
+      "type": "object",
+      "properties": {
+        "campaignId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "relationship": { "type": "string", "maxLength": 60 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "isAnonymous": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "campaignId",
+        "authorUid",
+        "authorName",
+        "relationship",
+        "body",
+        "isAnonymous",
+        "createdAt"
+      ]
+    },
+    "CampaignUpdate": {
+      "title": "CampaignUpdate",
+      "description": "Progress update posted by the campaign organizer to keep supporters informed.",
+      "type": "object",
+      "properties": {
+        "campaignId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "campaignId",
+        "authorUid",
+        "title",
+        "body",
+        "dateLabel",
+        "createdAt"
+      ]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Server-managed administrator role marker.",
+      "type": "object",
+      "properties": {
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["createdAt"]
+    }
+  },
+  "firestore": {
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Public solidarity campaign profile and settings. Single document 'main'."
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/Donation" },
+      "description": "Recorded and confirmed donation pledges associated with campaign 'main'."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Encouraging messages from teammates and friends for campaign 'main'."
+    },
+    "/updates/{updateId}": {
+      "schema": { "$ref": "#/entities/CampaignUpdate" },
+      "description": "Organizer timeline updates for campaign 'main'."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Role documents marking trusted campaign administrators."
+    }
+  }
+}
